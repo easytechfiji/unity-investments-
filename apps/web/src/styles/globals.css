@@ -2321,3 +2321,186 @@ a.tile-name:hover,
 .utility span {
   white-space: nowrap;
 }
+
+/* Seasonal theme (update 03, part 1) ------------------------------------------------
+   Everything here hangs off <body data-season="...">, set on the server from the
+   setting in admin Settings. With the theme off the attribute is missing and none
+   of this applies. Flat colours only. Contrast, checked against their backgrounds:
+   white on --festive-red 7.7:1, --festive-gold on --navy-deep 6.7:1. */
+
+:root {
+  --festive-red: #a4161a;
+  --festive-gold: #f2c14e;
+}
+
+.season-strip {
+  background: var(--festive-red);
+  color: var(--white);
+  font-weight: 700;
+  text-align: center;
+}
+
+[data-season='new-year'] .season-strip {
+  background: var(--navy-deep);
+  color: var(--festive-gold);
+}
+
+.season-strip p {
+  margin: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 0.9375rem;
+}
+
+.season-lights {
+  display: block;
+  pointer-events: none;
+}
+
+/* Section headings: a red line with a short gold bar under the heading. Text stays navy. */
+[data-season] .section-head {
+  position: relative;
+  border-bottom: 2px solid var(--festive-red);
+}
+
+[data-season] .section-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 56px;
+  height: 4px;
+  background: var(--festive-gold);
+}
+
+.card-badge {
+  display: none;
+}
+
+[data-season] .card-badge {
+  display: block;
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--festive-red);
+  color: var(--white);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Cover banner (update 03, part 2) ---------------------------------------------------
+   An advert with its own words and prices: the whole picture, never cropped. */
+
+.cover {
+  padding-top: 16px;
+}
+
+.cover-link {
+  display: block;
+  border-radius: var(--radius-lg);
+}
+
+.cover-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  background: var(--band);
+}
+
+.cover-title {
+  margin: 16px 0 0;
+  color: var(--navy);
+}
+
+/* Price strip and prices per size (update 03, part 3) ------------------------------- */
+
+.price-strip table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 560px;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-strip caption {
+  text-align: left;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.375rem;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.price-strip th,
+.price-strip td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.price-strip thead th {
+  background: var(--navy-tint);
+  color: var(--navy-deep);
+}
+
+.price-strip tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.price-strip td {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.price-strip p {
+  margin: 8px 0 0;
+}
+
+.size-prices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  gap: 0 14px;
+  margin: 8px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.size-prices div {
+  display: flex;
+  flex-direction: column;
+}
+
+.size-prices dt {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.size-prices dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.price-strip tbody th {
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .price-strip th,
+  .price-strip td {
+    padding: 6px;
+  }
+
+  .price-strip td {
+    font-size: 1.0625rem;
+  }
+}

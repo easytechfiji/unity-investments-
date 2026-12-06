@@ -158,6 +158,52 @@ describe('catalogue', () => {
     expect(site.body.currency).toBe('FJD');
   });
 
+  it('gives each card the lowest price of every size, cheapest first', async () => {
+    const list = await request(h.app).get('/v1/products?pageSize=48');
+    const board = list.body.products.find(
+      (product: { slug: string }) => product.slug === 'magnetic-whiteboard-aluminium-frame',
+    );
+    expect(board.sizePrices).toEqual([
+      { size: '900 x 600 mm', price: '129.00' },
+      { size: '1200 x 900 mm', price: '189.00' },
+      { size: '1800 x 1200 mm', price: '299.00' },
+    ]);
+    const simple = list.body.products.find(
+      (product: { type: string }) => product.type === 'simple',
+    );
+    expect(simple.sizePrices).toEqual([]);
+  });
+
+  it('builds the home page from in stock new arrivals and the banner', async () => {
+    // Move the whiteboard into a new-arrivals subcategory and add an advert banner.
+    await h.db.query(`
+      insert into public.subcategories (category_id, name, slug)
+      select category_id, 'New arrivals', 'new-arrivals' from public.products
+      where slug = 'magnetic-whiteboard-aluminium-frame';
+      update public.products set subcategory_id = (select id from public.subcategories where slug = 'new-arrivals'),
+        availability = 'in_stock' where slug = 'magnetic-whiteboard-aluminium-frame';
+      insert into public.banners (name, description, image, has_text)
+        values ('Advert with prices', 'Heading', 'banners/2026/${'a'.repeat(32)}', true);
+    `);
+    const home = (await request(h.app).get('/v1/home')).body;
+    expect(home.inStock.map((product: { slug: string }) => product.slug)).toEqual([
+      'magnetic-whiteboard-aluminium-frame',
+    ]);
+    expect(home.sizePrices.map((size: { price: string }) => size.price)).toEqual([
+      '129.00',
+      '189.00',
+      '299.00',
+    ]);
+    expect(home.banners[0]).toMatchObject({ hasText: true, description: 'Heading' });
+  });
+
+  it('sends the seasonal theme the owner chose, worked out on the server', async () => {
+    await h.db.query(`update public.site_settings set season_theme = 'christmas' where id = 1`);
+    expect((await request(h.app).get('/v1/site')).body.season).toBe('christmas');
+    await h.db.query(`update public.site_settings set season_theme = 'off' where id = 1`);
+    expect((await request(h.app).get('/v1/site')).body.season).toBeNull();
+  });
+
   it('lists every public page address for the sitemap', async () => {
     const sitemap = await request(h.app).get('/v1/sitemap');
     const paths = sitemap.body.map((entry: { path: string }) => entry.path);

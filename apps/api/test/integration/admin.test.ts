@@ -187,6 +187,18 @@ describe('admin access', () => {
     const owner = await signInAdmin(h, 'owner');
     expect((await owner.get('/settings')).body.bank_account_number).toBe('987654321');
   });
+
+  it('lets the owner switch the seasonal theme, and only to a known value', async () => {
+    const owner = await signInAdmin(h, 'owner');
+    const saved = await owner.put('/settings', {
+      site_name: 'Test shop',
+      season_theme: 'new-year',
+    });
+    expect(saved.status).toBe(200);
+    expect((await owner.get('/settings')).body.season_theme).toBe('new-year');
+    const wrong = await owner.put('/settings', { site_name: 'Test shop', season_theme: 'easter' });
+    expect(wrong.status).toBe(400);
+  });
 });
 
 describe('admin catalogue', () => {

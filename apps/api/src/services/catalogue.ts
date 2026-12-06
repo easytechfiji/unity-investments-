@@ -13,6 +13,7 @@ import {
   type ProductListResult,
   type ProductVideo,
   type ShippingRegion,
+  type SizePrice,
   type SitemapEntry,
   type SpotlightProduct,
   type StockStatus,
@@ -24,8 +25,8 @@ import { rows, type Client, type Db } from '../db.js';
 import type { MediaStore } from '../lib/media.js';
 import type { VideoStore } from '../lib/video.js';
 
-// Home page rows from the design brief, shown only if these categories exist.
-const HOME_ROW_CATEGORIES = ['blankets-bedding'];
+// Home page "In stock now" section (update 03, part 4): the new-arrivals subcategory.
+const IN_STOCK_SUBCATEGORY = 'new-arrivals';
 const LOW_STOCK = 5;
 
 // "Recommended" is the default order: products in stock before products
@@ -99,7 +100,7 @@ export const NUMBER_SORT = (column: string) =>
 
 const isZero = (value: string | null) => value === null || Number(value) === 0;
 
-function toCard(row: ProductRow, media: MediaStore): ProductCard {
+function toCard(row: ProductRow, media: MediaStore, sizePrices: SizePrice[] = []): ProductCard {
   let price: string | null;
   let wasPrice: string | null = null;
   let priceMax: string | null = null;
@@ -129,6 +130,8 @@ function toCard(row: ProductRow, media: MediaStore): ProductCard {
     categorySlug: row.category_slug,
     subcategorySlug: row.subcategory_slug,
     url: productPath(row.category_slug, row.subcategory_slug, row.slug),
+    // A product that has not arrived shows no prices at all.
+    sizePrices: row.type === 'variable' && row.availability === 'in_stock' ? sizePrices : [],
   };
 }
 
@@ -197,8 +200,39 @@ function filterSql(filters: ProductFilters, params: unknown[], includePrice: boo
   return where.length ? `where ${where.join(' and ')}` : '';
 }
 
+/**
+ * The lowest price of each size for the given products, in one query. Sizes priced 0
+ * ("request a quote") are left out. Cheapest size first, so Single, Double, King.
+ */
+async function sizePricesFor(client: Client, ids: number[]): Promise<Map<number, SizePrice[]>> {
+  const bySize = new Map<number, SizePrice[]>();
+  if (!ids.length) return bySize;
+  const found = await rows<{ product_id: number; size: string; price: string }>(
+    client,
+    `select product_id, size_name as size, min(price)::text as price
+     from public.public_product_variants
+     where product_id = any($1::bigint[]) and size_name is not null and price > 0
+     group by product_id, size_name
+     order by product_id, min(price), size_name`,
+    [ids],
+  );
+  for (const { product_id, size, price } of found) {
+    bySize.set(product_id, [...(bySize.get(product_id) ?? []), { size, price }]);
+  }
+  return bySize;
+}
+
 export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
   const anon = <T>(work: (client: Client) => Promise<T>) => db.asAnon(work);
+
+  /** Product rows to cards, with each variable product's price per size. */
+  async function toCards(client: Client, list: ProductRow[]): Promise<ProductCard[]> {
+    const sizes = await sizePricesFor(
+      client,
+      list.filter((row) => row.type === 'variable').map((row) => row.id),
+    );
+    return list.map((row) => toCard(row, media, sizes.get(row.id)));
+  }
 
   async function listProducts(filters: ProductFilters): Promise<ProductListResult> {
     return anon(async (client) => {
@@ -227,7 +261,7 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
       const total =
         products[0]?.total_count ?? (filters.page > 1 ? await countAll(client, filters) : 0);
       return {
-        products: products.map((row) => toCard(row, media)),
+        products: await toCards(client, products),
         page: filters.page,
         pageSize: filters.pageSize,
         total,
@@ -296,7 +330,8 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
          from public.public_product_videos where product_id = $1 order by sort_order, id`,
         [row.id],
       );
-      const card = toCard(row, media);
+      const [card] = await toCards(client, [row]);
+      if (!card) return null;
       const gallery = [row.image, ...images.map((image) => image.image)]
         .map((key) => media.imageSet(key))
         .filter((image) => image !== null);
@@ -337,7 +372,7 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
         metaTitle: row.meta_title,
         metaDescription: row.meta_description,
         updatedAt: row.updated_at.toISOString(),
-        related: related.map((item) => toCard(item, media)),
+        related: await toCards(client, related),
       };
     });
   }
@@ -496,39 +531,29 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
         description: string | null;
         link: string | null;
         image: string;
+        has_text: boolean;
       }>(client, 'select * from public.public_banners order by sort_order, id limit 3');
       const categories = await rows<CategoryRow>(
         client,
         'select * from public.public_categories order by sort_order, name',
       );
-      const newest = await rows<ProductRow>(
+      const inStock = await rows<ProductRow>(
         client,
-        `${PRODUCT_BASE} order by p.created_at desc, p.id desc limit 10`,
+        `${PRODUCT_BASE} where p.subcategory_slug = $1 and p.availability = 'in_stock'
+         order by ${SORTS.recommended} limit 24`,
+        [IN_STOCK_SUBCATEGORY],
       );
-      const featured = await rows<ProductRow>(
+      const sizePrices = await rows<SizePrice & Record<string, unknown>>(
         client,
-        `${PRODUCT_BASE} where p.featured order by p.updated_at desc limit 10`,
+        `select v.size_name as size, min(v.price)::text as price
+         from public.public_product_variants v
+         join public.public_products p on p.id = v.product_id
+         where p.subcategory_slug = $1 and p.availability = 'in_stock'
+           and v.size_name is not null and v.price > 0
+         group by v.size_name
+         order by min(v.price), v.size_name`,
+        [IN_STOCK_SUBCATEGORY],
       );
-      const recommended = await rows<ProductRow>(
-        client,
-        `${PRODUCT_BASE} order by ${SORTS.recommended} limit 12`,
-      );
-      const homeRows: HomeData['rows'] = [];
-      for (const slug of HOME_ROW_CATEGORIES) {
-        const category = categories.find((row) => row.slug === slug);
-        if (!category) continue;
-        const products = await rows<ProductRow>(
-          client,
-          `${PRODUCT_BASE} where p.category_slug = $1 order by p.featured desc, p.created_at desc limit 5`,
-          [slug],
-        );
-        if (products.length) {
-          homeRows.push({
-            category: toCategory(category, media),
-            products: products.map((row) => toCard(row, media)),
-          });
-        }
-      }
       return {
         banners: banners
           .map((banner): Banner | null => {
@@ -540,16 +565,15 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
                   description: banner.description,
                   link: banner.link,
                   image,
+                  hasText: banner.has_text,
                 }
               : null;
           })
           .filter((banner) => banner !== null),
         categories: categories.map((row) => toCategory(row, media)),
-        newProducts: newest.map((row) => toCard(row, media)),
-        featured: featured.map((row) => toCard(row, media)),
         spotlight: await getSpotlight(),
-        recommended: recommended.map((row) => toCard(row, media)),
-        rows: homeRows,
+        inStock: await toCards(client, inStock),
+        sizePrices: sizePrices.map(({ size, price }) => ({ size, price })),
       };
     });
   }

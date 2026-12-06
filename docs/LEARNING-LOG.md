@@ -495,3 +495,102 @@ returning next_number - 1` runs inside the transaction that saves the document. 
 - Starting numbers for INV, RCT, PRO and ORD (Settings > Document settings). They start at 1.
 - VAT on documents: on at 12.5%, prices including VAT, as on the paper forms. Confirm.
 - Website orders keep their own order numbers on their invoices; they do not take INV numbers.
+
+## Update 03, part 1: seasonal theme (6 December 2026)
+
+### What was built
+
+- A new setting, `site_settings.season_theme`: `auto`, `christmas`, `new-year` or `off`
+  (migration `20261206000001_season_theme.sql`). It is in admin Settings under "Seasonal theme".
+- `resolveSeason` in `packages/shared/src/season.ts` turns the setting into today's season.
+  `auto` means Christmas for all of December and New Year from 1 to 10 January, in Fiji time.
+- The API sends the result as `season` in `/v1/site`. The storefront layout writes it onto
+  `<body data-season="christmas">`, adds the greeting strip above the header and a row of
+  string lights (inline SVG) under the header.
+- In `globals.css`, all festive styling sits under `[data-season]`: the strip, a red line and
+  gold bar under section headings, and a red "Sale" badge on cards of products that are on sale.
+- Tests: the date rules (unit), the public `/v1/site` value and the owner saving the setting
+  (integration).
+
+### Key ideas
+
+- **Decide on the server.** The server knows the date in Fiji and puts the attribute in the
+  HTML it sends. If the browser decided, the page would first show without the theme and then
+  change (a "flash"), and a visitor's computer clock or time zone could be wrong.
+- **Time zones.** The server runs in UTC on Vercel. 30 November at 13:00 UTC is already
+  1 December in Fiji. `Intl.DateTimeFormat` with `timeZone: 'Pacific/Fiji'` gives the Fiji date
+  without any extra library.
+- **One switch for the styling.** Because every festive rule starts with `[data-season]`,
+  turning the theme off removes the attribute and every rule stops applying at once.
+- **Decoration is hidden from screen readers.** The lights and the badge have
+  `aria-hidden="true"`; the price already says "Sale price" in words.
+
+### Questions a tutor might ask
+
+1. **Why store `auto` instead of switching the setting on and off by hand?** The owner does
+   not have to remember on 1 December or 11 January. They can still force a theme, or turn it
+   off, without a code change.
+2. **The storefront caches the settings for 60 seconds. What does that mean for the theme?**
+   A change in the admin, or midnight on 1 January, can take up to a minute to appear. That is
+   fine for a decoration, and the admin hint says so.
+
+### Still open
+
+- The falling snow from the brief was left out: the hero becomes the price banner in part 2,
+  and snow over the prices would make them harder to read.
+- Sale prices: bedsheet sizes have one price each and no sale price. The owner chose to keep
+  Single 40, Double 50, King 60 as the plain price, so no struck-through price is shown for them.
+
+## Update 03, parts 2 to 4: cover banner, prices by size, new home page order (6 December 2026)
+
+### What was built
+
+- **Cover banner.** Banners have a new checkbox, "Picture already contains text"
+  (`banners.has_text`, migration `20261206000002_banner_has_text.sql`). When the first banner
+  shown has it ticked, the home page shows the picture whole (16:9, `object-fit: contain`, never
+  cropped), linked to the banner's Link, with the banner's Heading as the page `h1` under it.
+  Untick it, or turn the banner off, and the normal photo hero comes back. No code change needed.
+- **Prices by size.** Every product card from the API now has `sizePrices`: the lowest price of
+  each size, cheapest first (Single, Double, King). Cards show "Single $40, Double $50, King $60"
+  instead of "From FJ$40.00". The home page has a "Bedsheet set prices" table, a real `<table>`
+  with a caption and header cells, built from the in stock new arrivals.
+- **Home page order.** Banner and heading, price table, In stock now (the new-arrivals
+  subcategory, in stock only), featured products, Shop by category, About. The two sections that
+  showed the same products twice ("All products", "New products") are gone.
+- **No Upcoming section.** The brief asked for one with placeholders. It was built, then removed
+  at the owner's request: there are no batch details yet.
+- Tests: size prices on cards, and the in stock section, price table and banner on the home
+  page (integration).
+
+### Key ideas
+
+- **One query for all sizes.** `sizePricesFor` asks for the sizes of every product on the page
+  at once (`where product_id = any($1)` with `group by product_id, size_name`), instead of one
+  query per card. Twenty cards cost one extra query, not twenty.
+- **Display is not pricing.** The card only shows numbers. The cart and checkout still price
+  every line again from the database (CLAUDE.md rule 1).
+- **Prices in a picture are invisible to some people.** Screen readers and Google cannot read
+  the banner, so the alt text repeats the prices and the same prices appear as real text in
+  the table right under it.
+- **Main image first.** The banner has `fetchPriority="high"`, a width and height (so the page
+  does not jump while it loads) and no lazy loading. The largest size is about 214 KB as WebP.
+
+### Questions a tutor might ask
+
+1. **Why a checkbox on the banner instead of a separate Christmas page or a date in the code?**
+   The owner already uploads the home banner in the admin. One checkbox lets the same screen hold
+   either kind of picture, and going back after the season is a click, not a deploy.
+2. **Why does "In stock now" filter on availability as well as the new-arrivals subcategory?**
+   When availability was added in update 02, every older product started as arriving soon. The
+   filter makes sure the section only offers sheets that can be bought today.
+
+### Still open
+
+- **To go live:** in the admin, Website > Home page banner, add a banner: upload
+  `here/hero-christmas-2026-original.png` (2.4 MB, under the 4.5 MB limit), Image description
+  "Christmas sale on Unity bedsheet sets, 12 designs. Single $40, Double $50, King $60, save $5 on
+  every set.", Heading "Bedsheet sets on sale for Christmas", Link
+  `/collection/blankets-bedding/new-arrivals`, tick "Picture already contains text".
+- Sultan checked the banner: each design matches the real sheet.
+- An Upcoming section can be added later, once there are details of the next batches.
+- No struck-through prices for sizes: variants have no sale price (owner's choice, part 1).

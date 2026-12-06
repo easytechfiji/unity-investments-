@@ -1,4 +1,5 @@
-import type { BankDetails, SiteInfo } from '@od/shared';
+import type { BankDetails, SeasonSetting, SiteInfo } from '@od/shared';
+import { resolveSeason } from '@od/shared';
 import type { PdfBusiness } from '../lib/documentPdf.js';
 import type { AppConfig } from '../config/env.js';
 import { paypalEnabled } from '../config/env.js';
@@ -36,6 +37,7 @@ interface SettingsRow {
   tin: string | null;
   bank_swift: string | null;
   mpaisa_number: string | null;
+  season_theme?: SeasonSetting;
   [key: string]: unknown;
 }
 
@@ -109,5 +111,6 @@ export async function loadSiteInfo(db: Db, config: AppConfig): Promise<SiteInfo>
     paypalClientId: paypalAvailable ? (config.PAYPAL_CLIENT_ID ?? null) : null,
     paypalCurrency: paypalAvailable ? (config.PAYPAL_CURRENCY ?? null) : null,
     turnstileSiteKey: config.TURNSTILE_SITE_KEY ?? null,
+    season: resolveSeason(row.season_theme ?? 'auto'),
   };
 }

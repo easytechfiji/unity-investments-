@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, idSchema, slugSchema } from './schemas.js';
+import { SEASON_SETTINGS } from './season.js';
 
 // Admin form fields use the database column names, so the API can map them
 // straight to columns from these trusted definitions.
@@ -65,6 +66,7 @@ export const adminBannerSchema = z.strictObject({
   name: optionalText(200),
   description: optionalText(500),
   link: linkInput,
+  has_text: z.boolean().default(false),
   status: z.boolean().default(true),
   sort_order: sortOrder,
 });
@@ -224,6 +226,7 @@ export const adminSettingsSchema = z.strictObject({
     .nullable()
     .optional()
     .transform((value) => (value && Number(value) > 0 ? value : null)),
+  season_theme: z.enum(SEASON_SETTINGS).default('auto'),
   sale_active: z.boolean().default(false),
   sale_ends_at: z.iso
     .datetime({ offset: true })

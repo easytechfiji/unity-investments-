@@ -1,6 +1,26 @@
-import { formatPrice, toCents, type ProductCard } from '@od/shared';
+import { formatPrice, toCents, type ProductCard, type SizePrice } from '@od/shared';
 
 const money = (value: string) => formatPrice(toCents(value));
+
+/** A short price for tight spaces: "$40" for whole dollars, "$40.50" otherwise. */
+export function shortPrice(value: string): string {
+  const [whole = '0', cents = '00'] = Number(value).toFixed(2).split('.');
+  return cents === '00' ? `$${whole}` : `$${whole}.${cents}`;
+}
+
+/** Each size's price on one line, for example "Single $40  Double $50  King $60". */
+export function SizePrices({ sizes }: { sizes: SizePrice[] }) {
+  return (
+    <dl className="size-prices">
+      {sizes.map(({ size, price }) => (
+        <div key={size}>
+          <dt>{size}</dt>
+          <dd>{shortPrice(price)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** The price block used on cards and the product page. No price means "request a quote". */
 export function Price({

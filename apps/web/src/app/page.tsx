@@ -1,3 +1,4 @@
+import { formatPrice, toCents, type Banner } from '@od/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AutoplayVideo } from '../components/AutoplayVideo';
@@ -22,6 +23,23 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} | Bedsheets and bedding in Fiji` },
 };
 
+/** The cover picture: full width of the page, 16:9, never cropped, loaded first. */
+function CoverImage({ banner }: { banner: Banner }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- the API already serves sized WebP files in a srcset
+    <img
+      className="cover-image"
+      src={banner.image.src}
+      srcSet={banner.image.srcSet}
+      sizes="(min-width: 1320px) 1288px, calc(100vw - 32px)"
+      alt={banner.name ?? ''}
+      width={1600}
+      height={900}
+      fetchPriority="high"
+    />
+  );
+}
+
 export default async function HomePage() {
   const [home, site, menu, regions] = await Promise.all([
     api.home(),
@@ -30,6 +48,7 @@ export default async function HomePage() {
     api.regions(),
   ]);
   const banner = home.banners[0];
+  const inStockFirst = home.inStock[0];
 
   const organisation = {
     '@context': 'https://schema.org',
@@ -66,31 +85,89 @@ export default async function HomePage() {
       <JsonLd data={organisation} />
       <JsonLd data={website} />
 
-      <section className="hero" aria-labelledby="hero-title">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static file already sized for the hero */}
-        <img
-          className="hero-image"
-          src={banner ? banner.image.src : '/images/hero.webp'}
-          srcSet={banner ? banner.image.srcSet : undefined}
-          sizes="100vw"
-          alt=""
-          width={1600}
-          height={900}
-          fetchPriority="high"
-        />
-        <div className="hero-inner wrap">
-          <h1 id="hero-title">Bedsheets and bedding sets</h1>
-          <p>
-            Double bed bedsheets and bedding sets in many prints and colours, from our shop in
-            Nakasi. Order online and collect in store.
-          </p>
-          <Link className="btn hero-btn" href="/collection">
-            Start shopping
-          </Link>
-        </div>
-      </section>
+      {banner?.hasText ? (
+        // An advert that already has its words and prices in the picture: shown whole,
+        // never cropped, with nothing over it. The heading and prices follow as real text.
+        <section className="cover wrap" aria-labelledby="hero-title">
+          {banner.link ? (
+            <Link className="cover-link" href={banner.link}>
+              <CoverImage banner={banner} />
+            </Link>
+          ) : (
+            <CoverImage banner={banner} />
+          )}
+          <h1 id="hero-title" className="cover-title">
+            {banner.description ?? 'Bedsheets and bedding sets'}
+          </h1>
+        </section>
+      ) : (
+        <section className="hero" aria-labelledby="hero-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static file already sized for the hero */}
+          <img
+            className="hero-image"
+            src={banner ? banner.image.src : '/images/hero.webp'}
+            srcSet={banner ? banner.image.srcSet : undefined}
+            sizes="100vw"
+            alt=""
+            width={1600}
+            height={900}
+            fetchPriority="high"
+          />
+          <div className="hero-inner wrap">
+            <h1 id="hero-title">Bedsheets and bedding sets</h1>
+            <p>
+              Double bed bedsheets and bedding sets in many prints and colours, from our shop in
+              Nakasi. Order online and collect in store.
+            </p>
+            <Link className="btn hero-btn" href="/collection">
+              Start shopping
+            </Link>
+          </div>
+        </section>
+      )}
 
       <div className="wrap">
+        {home.sizePrices.length > 0 ? (
+          <section className="section price-strip" aria-labelledby="prices-title">
+            <table>
+              <caption id="prices-title">Bedsheet set prices</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Size</th>
+                  {home.sizePrices.map(({ size }) => (
+                    <th key={size} scope="col">
+                      {size}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Price per set</th>
+                  {home.sizePrices.map(({ size, price }) => (
+                    <td key={size}>{formatPrice(toCents(price))}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+            <p className="muted">All prices per set, in Fiji dollars, VAT inclusive.</p>
+          </section>
+        ) : null}
+
+        {inStockFirst ? (
+          <section className="section" aria-labelledby="in-stock-title">
+            <div className="section-head">
+              <h2 id="in-stock-title">In stock now</h2>
+              <Link
+                href={`/collection/${inStockFirst.categorySlug}/${inStockFirst.subcategorySlug}`}
+              >
+                See all in stock
+              </Link>
+            </div>
+            <ProductGrid products={home.inStock} wide />
+          </section>
+        ) : null}
+
         {home.spotlight.length > 0 ? (
           <section className="section" aria-labelledby="displays-title">
             <h2 id="displays-title">Featured products</h2>
@@ -141,42 +218,6 @@ export default async function HomePage() {
             />
           </section>
         ) : null}
-
-        {home.recommended.length > 0 ? (
-          <section className="section" aria-labelledby="recommended-title">
-            <div className="section-head">
-              <h2 id="recommended-title">All products</h2>
-              <Link href="/products">View all products</Link>
-            </div>
-            <ProductGrid products={home.recommended} wide />
-          </section>
-        ) : null}
-
-        {home.newProducts.length > 0 ? (
-          <section className="section" aria-labelledby="new-title">
-            <div className="section-head">
-              <h2 id="new-title">New products</h2>
-              <Link href="/products?sort=newest">See all new products</Link>
-            </div>
-            <ProductGrid products={home.newProducts} wide />
-          </section>
-        ) : null}
-
-        {home.rows.map((row) => (
-          <section
-            key={row.category.id}
-            className="section"
-            aria-labelledby={`row-${row.category.id}`}
-          >
-            <div className="section-head">
-              <h2 id={`row-${row.category.id}`}>{row.category.name}</h2>
-              <Link href={`/collection/${row.category.slug}`}>
-                See all {row.category.name.toLowerCase()}
-              </Link>
-            </div>
-            <ProductGrid products={row.products} wide />
-          </section>
-        ))}
 
         <section className="section" aria-labelledby="about-title">
           <h2 id="about-title" className="visually-hidden">
