@@ -99,6 +99,7 @@ export function Settings() {
       await api.put('/settings', {
         ...Object.fromEntries([...SHOP, ...BANK].map((def) => [def.name, text(def.name)])),
         paypal_fx_rate: text('paypal_fx_rate'),
+        season_theme: text('season_theme') || 'auto',
         sale_active: Boolean(values.sale_active),
         sale_ends_at: ends ? new Date(ends).toISOString() : '',
       });
@@ -166,6 +167,24 @@ export function Settings() {
           hint: values.sale_ends_at
             ? `Currently ${formatDate(new Date(asText(values.sale_ends_at)).toISOString())}`
             : undefined,
+        })}
+
+        <h2>Seasonal theme</h2>
+        <p className="muted">
+          Adds a greeting strip above the website header and small festive touches. Automatic shows
+          Christmas from 1 to 31 December and New Year from 1 to 10 January, in Fiji time. Changes
+          can take up to a minute to appear on the website.
+        </p>
+        {field({
+          name: 'season_theme',
+          label: 'Theme',
+          type: 'select',
+          options: [
+            { value: 'auto', label: 'Automatic, by the date' },
+            { value: 'christmas', label: 'Christmas' },
+            { value: 'new-year', label: 'New Year' },
+            { value: 'off', label: 'Off' },
+          ],
         })}
 
         <p>

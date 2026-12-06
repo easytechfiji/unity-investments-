@@ -495,3 +495,133 @@ returning next_number - 1` runs inside the transaction that saves the document. 
 - Starting numbers for INV, RCT, PRO and ORD (Settings > Document settings). They start at 1.
 - VAT on documents: on at 12.5%, prices including VAT, as on the paper forms. Confirm.
 - Website orders keep their own order numbers on their invoices; they do not take INV numbers.
+
+## Update 03, part 1: seasonal theme (6 December 2026)
+
+### What was built
+
+- A new setting, `site_settings.season_theme`: `auto`, `christmas`, `new-year` or `off`
+  (migration `20261206000001_season_theme.sql`). It is in admin Settings under "Seasonal theme".
+- `resolveSeason` in `packages/shared/src/season.ts` turns the setting into today's season.
+  `auto` means Christmas for all of December and New Year from 1 to 10 January, in Fiji time.
+- The API sends the result as `season` in `/v1/site`. The storefront layout writes it onto
+  `<body data-season="christmas">`, adds the greeting strip above the header and a row of
+  string lights (inline SVG) under the header.
+- In `globals.css`, all festive styling sits under `[data-season]`: the strip, a red line and
+  gold bar under section headings, and a red "Sale" badge on cards of products that are on sale.
+- Tests: the date rules (unit), the public `/v1/site` value and the owner saving the setting
+  (integration).
+
+### Key ideas
+
+- **Decide on the server.** The server knows the date in Fiji and puts the attribute in the
+  HTML it sends. If the browser decided, the page would first show without the theme and then
+  change (a "flash"), and a visitor's computer clock or time zone could be wrong.
+- **Time zones.** The server runs in UTC on Vercel. 30 November at 13:00 UTC is already
+  1 December in Fiji. `Intl.DateTimeFormat` with `timeZone: 'Pacific/Fiji'` gives the Fiji date
+  without any extra library.
+- **One switch for the styling.** Because every festive rule starts with `[data-season]`,
+  turning the theme off removes the attribute and every rule stops applying at once.
+- **Decoration is hidden from screen readers.** The lights and the badge have
+  `aria-hidden="true"`; the price already says "Sale price" in words.
+
+### Questions a tutor might ask
+
+1. **Why store `auto` instead of switching the setting on and off by hand?** The owner does
+   not have to remember on 1 December or 11 January. They can still force a theme, or turn it
+   off, without a code change.
+2. **The storefront caches the settings for 60 seconds. What does that mean for the theme?**
+   A change in the admin, or midnight on 1 January, can take up to a minute to appear. That is
+   fine for a decoration, and the admin hint says so.
+
+### Still open
+
+- The falling snow from the brief was left out: the hero becomes the price banner in part 2,
+  and snow over the prices would make them harder to read.
+- Sale prices: bedsheet sizes have one price each and no sale price. The owner chose to keep
+  Single 40, Double 50, King 60 as the plain price, so no struck-through price is shown for them.
+
+## Update 03, parts 2 to 4: cover banner, prices by size, new home page order (6 December 2026)
+
+### What was built
+
+- **Cover banner.** Banners have a new checkbox, "Picture already contains text"
+  (`banners.has_text`, migration `20261206000002_banner_has_text.sql`). When the first banner
+  shown has it ticked, the home page shows the picture whole (16:9, `object-fit: contain`, never
+  cropped), linked to the banner's Link, with the banner's Heading as the page `h1` under it.
+  Untick it, or turn the banner off, and the normal photo hero comes back. No code change needed.
+- **Prices by size.** Every product card from the API now has `sizePrices`: the lowest price of
+  each size, cheapest first (Single, Double, King). Cards show "Single $40, Double $50, King $60"
+  instead of "From FJ$40.00". (A separate "Bedsheet set prices" table under the banner was built,
+  then removed at the owner's request: the banner and the cards already show the prices.)
+- **Home page order.** Banner and heading, In stock now (the new-arrivals
+  subcategory, in stock only), featured products, Shop by category, About. The two sections that
+  showed the same products twice ("All products", "New products") are gone.
+- **No Upcoming section.** The brief asked for one with placeholders. It was built, then removed
+  at the owner's request: there are no batch details yet.
+- Tests: size prices on cards, and the in stock section and banner on the home page
+  (integration).
+
+### Key ideas
+
+- **One query for all sizes.** `sizePricesFor` asks for the sizes of every product on the page
+  at once (`where product_id = any($1)` with `group by product_id, size_name`), instead of one
+  query per card. Twenty cards cost one extra query, not twenty.
+- **Display is not pricing.** The card only shows numbers. The cart and checkout still price
+  every line again from the database (CLAUDE.md rule 1).
+- **Prices in a picture are invisible to some people.** Screen readers and Google cannot read
+  the banner, so the alt text repeats the prices, and every card shows them as real text.
+- **Main image first.** The banner has `fetchPriority="high"`, a width and height (so the page
+  does not jump while it loads) and no lazy loading. The largest size is about 214 KB as WebP.
+
+### Questions a tutor might ask
+
+1. **Why a checkbox on the banner instead of a separate Christmas page or a date in the code?**
+   The owner already uploads the home banner in the admin. One checkbox lets the same screen hold
+   either kind of picture, and going back after the season is a click, not a deploy.
+2. **Why does "In stock now" filter on availability as well as the new-arrivals subcategory?**
+   When availability was added in update 02, every older product started as arriving soon. The
+   filter makes sure the section only offers sheets that can be bought today.
+
+### Still open
+
+- **To go live:** in the admin, Website > Home page banner, add a banner: upload
+  `here/hero-christmas-2026-original.png` (2.4 MB, under the 4.5 MB limit), Image description
+  "Christmas sale on Unity bedsheet sets, 12 designs. Single $40, Double $50, King $60, save $5 on
+  every set.", Heading "Bedsheet sets on sale for Christmas", Link
+  `/collection/blankets-bedding/new-arrivals`, tick "Picture already contains text".
+- Sultan checked the banner: each design matches the real sheet.
+- An Upcoming section can be added later, once there are details of the next batches.
+- No struck-through prices for sizes: variants have no sale price (owner's choice, part 1).
+
+## Update 03: a more festive theme, checked at every width (6 December 2026)
+
+### What was built
+
+- The string lights twinkle (each bulb is its own SVG shape, every fourth one dims together),
+  and a second string runs along the top of the footer.
+- The greeting strip has a gold star each side and a little falling snow (14 dots, each with
+  its own place, speed and start time set by CSS custom properties).
+- Section headings get a holly sprig (a gold star for New Year), drawn as a small SVG in the
+  CSS. The heading under the banner and the card hover border turn festive red.
+- The page background: a warm cream (#fbf4e6) with faint snowflakes for Christmas, a pale blue
+  with faint gold stars for New Year. One small SVG tile, repeated. Cards and the header stay
+  white. Grey text on the cream is 6.9:1, links 5.8:1, so contrast still passes.
+- On phones under 400 px the three size prices on a card are packed tighter.
+- Checked at 320, 360, 768, 1024 and 1440 px on the home, listing, product and contact pages:
+  nothing is wider than the screen. axe finds no WCAG 2.2 AA problems with the theme on.
+
+### Key ideas
+
+- **Reduced motion.** `@media (prefers-reduced-motion: reduce)` hides the snow and stops the
+  twinkling. Some people get dizzy or sick from movement they did not ask for.
+- **Content Security Policy.** Production blocks inline `style` attributes, so the snow
+  positions live in the stylesheet (`nth-child` rules), not in the HTML. Small pictures in CSS
+  use `data:` URLs, which the policy allows for images.
+
+### Questions a tutor might ask
+
+1. **Why not use a snow or lights library?** It would be more code to download for a decoration
+   that a few lines of CSS and SVG can draw, and CLAUDE.md rules out icon libraries.
+2. **How do you know nothing overflows on a phone?** A script opens each page at each width and
+   compares the page's scroll width with the screen width, then lists any element that sticks out.

@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
+import { SeasonStrip } from '../components/Season';
 import { api } from '../lib/api';
 import { ALLOW_INDEXING, SITE_NAME, SITE_URL } from '../lib/config';
 import '../styles/globals.css';
@@ -62,10 +63,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const [site, menu] = await Promise.all([api.site(), api.menu()]);
   return (
     <html lang="en-FJ" className={`${barlow.variable} ${barlowSemi.variable} ${dmSerif.variable}`}>
-      <body>
+      <body data-season={site.season ?? undefined}>
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
+        <SeasonStrip season={site.season} />
         <Header site={site} menu={menu} />
         <main id="main" tabIndex={-1}>
           {children}

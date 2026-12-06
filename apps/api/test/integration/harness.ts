@@ -141,7 +141,7 @@ export async function setShopSettings(
   values: { email?: string; fxRate?: string; bank?: boolean } = {},
 ): Promise<void> {
   await db.query(
-    `update public.site_settings set email = $1, paypal_fx_rate = $2,
+    `update public.site_settings set email = $1, season_theme = 'auto', paypal_fx_rate = $2,
        bank_account_name = $3, bank_name = $4, bank_branch_code = $5, bank_account_number = $6 where id = 1`,
     [
       values.email ?? 'shop@example.test',

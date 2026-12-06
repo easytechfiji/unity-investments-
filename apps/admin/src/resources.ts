@@ -154,20 +154,31 @@ export const RESOURCE_PAGES: ResourcePage[] = [
     path: '/website/banner',
     image: true,
     intro:
-      'A real photo from the shop or a product range, shown at the top of the home page. Upload the image after saving.',
+      'A real photo from the shop or a product range, or an advert, shown at the top of the home page. The first banner that is shown is used. Upload the image after saving.',
     fields: [
       {
         name: 'name',
         label: 'Image description',
         type: 'text',
-        hint: 'Describes the photo for people who cannot see it.',
+        hint: 'Describes the picture for people who cannot see it. For an advert, repeat every price and offer written in it.',
       },
-      { name: 'description', label: 'Note', type: 'text' },
+      {
+        name: 'description',
+        label: 'Heading',
+        type: 'text',
+        hint: 'For a picture that already contains text: the page heading shown under it, for example Bedsheet sets on sale for Christmas.',
+      },
       {
         name: 'link',
         label: 'Link',
         type: 'text',
-        hint: 'A site path such as /collection/road-safety, or empty.',
+        hint: 'A site path such as /collection/blankets-bedding/new-arrivals, or empty.',
+      },
+      {
+        name: 'has_text',
+        label: 'Picture already contains text',
+        type: 'checkbox',
+        hint: 'Tick for an advert with its own words and prices. The picture is then shown whole, with nothing over it. Untick to go back to the normal home page photo with the heading on top.',
       },
       { name: 'sort_order', label: 'Order', type: 'number' },
       { name: 'status', label: 'Show', type: 'checkbox' },

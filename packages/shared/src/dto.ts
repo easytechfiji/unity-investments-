@@ -1,3 +1,5 @@
+import type { Season } from './season.js';
+
 // Shapes of the JSON the API returns. Prices are decimal strings such as "12.50"
 // in FJD unless a field says otherwise.
 
@@ -47,6 +49,12 @@ export interface ProductCard {
   categorySlug: string;
   subcategorySlug: string;
   url: string;
+  /**
+   * Variable products with sizes: the lowest price of each size, cheapest first, so a card can
+   * show "Single $40, Double $50, King $60". Empty for simple products and products with no
+   * priced sizes. Display only: the cart prices every line again on the server.
+   */
+  sizePrices: SizePrice[];
 }
 
 export interface ProductVariant {
@@ -126,6 +134,14 @@ export interface Banner {
   description: string | null;
   link: string | null;
   image: ImageSet;
+  /** The picture already contains its own text (an advert with prices): show it whole, with nothing over it. */
+  hasText: boolean;
+}
+
+/** The lowest price of one size, for example Single 40.00. */
+export interface SizePrice {
+  size: string;
+  price: string;
 }
 
 export interface SiteInfo {
@@ -143,18 +159,17 @@ export interface SiteInfo {
   paypalClientId: string | null;
   paypalCurrency: string | null;
   turnstileSiteKey: string | null;
+  /** The seasonal theme to show today, worked out on the server in Fiji time. Null for none. */
+  season: Season | null;
 }
 
 export interface HomeData {
   banners: Banner[];
   categories: CategorySummary[];
-  newProducts: ProductCard[];
-  featured: ProductCard[];
   /** The owner's spotlighted products, shown in their own section, in sort_rank order. */
   spotlight: SpotlightProduct[];
-  /** The full catalogue, 12 products, in the Recommended order, for the "All products" teaser. */
-  recommended: ProductCard[];
-  rows: { category: CategorySummary; products: ProductCard[] }[];
+  /** "In stock now": products in the new-arrivals subcategory that are in stock. */
+  inStock: ProductCard[];
 }
 
 export interface ShippingRegion {

@@ -1,7 +1,7 @@
 import type { ProductCard as Card } from '@od/shared';
 import Link from 'next/link';
 import { AddToCartInline } from './AddToCartInline';
-import { Price, StockStatus } from './Price';
+import { Price, SizePrices, StockStatus } from './Price';
 import { ProductImage } from './ProductImage';
 
 const CARD_SIZES = '(min-width: 1024px) 240px, (min-width: 600px) 33vw, 50vw';
@@ -22,6 +22,12 @@ export function ProductCard({
   const canBuyHere = product.type === 'simple' && !quote && product.stock > 0;
   return (
     <article className="card">
+      {/* Seasonal only (CSS hides it otherwise). The price below already says "Sale price" in words. */}
+      {product.wasPrice ? (
+        <span className="card-badge" aria-hidden="true">
+          Sale
+        </span>
+      ) : null}
       <ProductImage
         image={product.image}
         alt={product.name}
@@ -33,7 +39,11 @@ export function ProductCard({
           <Link href={product.url}>{product.name}</Link>
         </Heading>
         {product.sku ? <p className="sku">SKU {product.sku}</p> : null}
-        <Price product={product} />
+        {product.sizePrices.length > 0 ? (
+          <SizePrices sizes={product.sizePrices} />
+        ) : (
+          <Price product={product} />
+        )}
         <StockStatus product={product} />
       </div>
       {canBuyHere ? (

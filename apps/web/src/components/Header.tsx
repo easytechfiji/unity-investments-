@@ -4,6 +4,7 @@ import { CartLink } from './CartLink';
 import { LocationIcon, PhoneIcon, SearchIcon } from './icons';
 import { MegaMenu } from './MegaMenu';
 import { MobileMenu } from './MobileMenu';
+import { SeasonLights } from './Season';
 
 const TOP_LINKS = 6;
 
@@ -115,6 +116,7 @@ export function Header({
           ))}
         </div>
       </nav>
+      <SeasonLights season={site.season} />
     </header>
   );
 }
