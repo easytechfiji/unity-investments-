@@ -1,10 +1,12 @@
 import type { MenuCategory, SiteInfo } from '@od/shared';
 import Link from 'next/link';
+import { SeasonLights } from './Season';
 
 export function Footer({ site, menu }: { site: SiteInfo; menu: MenuCategory[] }) {
   const whatsapp = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/[^\d]/g, '')}` : null;
   return (
     <footer className="footer">
+      <SeasonLights season={site.season} />
       <div className="wrap">
         <section>
           <h2>{site.siteName}</h2>

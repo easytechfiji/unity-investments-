@@ -2333,7 +2333,24 @@ a.tile-name:hover,
   --festive-gold: #f2c14e;
 }
 
+/* Page background: a warm cream with faint snowflakes (Christmas), or a pale blue with
+   faint gold stars (New Year). Flat colours, one small SVG tile repeated. Cards, the
+   header and boxes keep their white so they stand out. Contrast on the cream, checked:
+   body text 16:1, grey text (--muted) 6.9:1, links (--navy) 5.8:1. The pattern is drawn
+   only a shade darker than the cream, so text over it still passes. */
+body[data-season='christmas'] {
+  background: #fbf4e6
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23efe2c8' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M30 18v24M18 30h24M21.5 21.5l17 17M38.5 21.5l-17 17'/%3E%3Cpath d='M90 78v24M78 90h24M81.5 81.5l17 17M98.5 81.5l-17 17'/%3E%3C/g%3E%3Cg fill='%23efe2c8'%3E%3Ccircle cx='92' cy='26' r='3'/%3E%3Ccircle cx='26' cy='92' r='3'/%3E%3Ccircle cx='60' cy='60' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body[data-season='new-year'] {
+  background: #eef4fa
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23e6dcb8'%3E%3Cpath d='M30 16l3.5 8 8.5.8-6.5 5.8 2 8.4-7.5-4.4-7.5 4.4 2-8.4-6.5-5.8 8.5-.8z'/%3E%3Cpath d='M90 76l3.5 8 8.5.8-6.5 5.8 2 8.4-7.5-4.4-7.5 4.4 2-8.4-6.5-5.8 8.5-.8z'/%3E%3Ccircle cx='92' cy='26' r='2.5'/%3E%3Ccircle cx='26' cy='92' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .season-strip {
+  position: relative;
+  overflow: hidden;
   background: var(--festive-red);
   color: var(--white);
   font-weight: 700;
@@ -2346,10 +2363,123 @@ a.tile-name:hover,
 }
 
 .season-strip p {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.season-star {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: var(--festive-gold);
+}
+
+/* Snow: small white dots drifting down the strip, each with its own place and pace. */
+.season-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.season-snow span {
+  position: absolute;
+  top: -6px;
+  left: calc(var(--x) * 1%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--white);
+  opacity: 0.75;
+  animation: season-fall var(--t) linear var(--d) infinite;
+}
+
+.season-snow span:nth-child(1) {
+  --x: 3;
+  --t: 6s;
+  --d: 0s;
+}
+.season-snow span:nth-child(2) {
+  --x: 10;
+  --t: 8s;
+  --d: -3s;
+}
+.season-snow span:nth-child(3) {
+  --x: 17;
+  --t: 7s;
+  --d: -1s;
+}
+.season-snow span:nth-child(4) {
+  --x: 24;
+  --t: 9s;
+  --d: -5s;
+}
+.season-snow span:nth-child(5) {
+  --x: 31;
+  --t: 6.5s;
+  --d: -2s;
+}
+.season-snow span:nth-child(6) {
+  --x: 38;
+  --t: 8.5s;
+  --d: -6s;
+}
+.season-snow span:nth-child(7) {
+  --x: 45;
+  --t: 7.5s;
+  --d: -4s;
+}
+.season-snow span:nth-child(8) {
+  --x: 55;
+  --t: 6s;
+  --d: -1.5s;
+}
+.season-snow span:nth-child(9) {
+  --x: 62;
+  --t: 9s;
+  --d: -7s;
+}
+.season-snow span:nth-child(10) {
+  --x: 69;
+  --t: 7s;
+  --d: -3.5s;
+}
+.season-snow span:nth-child(11) {
+  --x: 76;
+  --t: 8s;
+  --d: -0.5s;
+}
+.season-snow span:nth-child(12) {
+  --x: 83;
+  --t: 6.5s;
+  --d: -5.5s;
+}
+.season-snow span:nth-child(13) {
+  --x: 90;
+  --t: 7.5s;
+  --d: -2.5s;
+}
+.season-snow span:nth-child(14) {
+  --x: 96;
+  --t: 8.5s;
+  --d: -4.5s;
+}
+
+[data-season='new-year'] .season-snow span {
+  background: var(--festive-gold);
+}
+
+@keyframes season-fall {
+  to {
+    transform: translate(12px, 60px);
+  }
 }
 
 .season-lights {
@@ -2357,7 +2487,47 @@ a.tile-name:hover,
   pointer-events: none;
 }
 
-/* Section headings: a red line with a short gold bar under the heading. Text stays navy. */
+.footer .season-lights path {
+  stroke: #c9d5e2;
+}
+
+.footer .season-lights rect {
+  fill: #c9d5e2;
+}
+
+/* Bulbs twinkle in turn: every fourth bulb dims at the same moment. */
+.season-bulb {
+  animation: season-twinkle 2.4s ease-in-out infinite;
+}
+
+g:nth-child(4n + 2) > .season-bulb {
+  animation-delay: -0.6s;
+}
+g:nth-child(4n + 3) > .season-bulb {
+  animation-delay: -1.2s;
+}
+g:nth-child(4n + 4) > .season-bulb {
+  animation-delay: -1.8s;
+}
+
+@keyframes season-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-snow {
+    display: none;
+  }
+
+  .season-bulb {
+    animation: none;
+  }
+}
+
+/* Section headings: a holly sprig (a gold star for New Year) before the heading, and a
+   red line with a short gold bar under it. Heading text stays navy. */
 [data-season] .section-head {
   position: relative;
   border-bottom: 2px solid var(--festive-red);
@@ -2371,6 +2541,31 @@ a.tile-name:hover,
   width: 56px;
   height: 4px;
   background: var(--festive-gold);
+}
+
+[data-season] .section-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  height: 22px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath fill='%231d7a3a' d='M13 12C10 6 5 5 1 6c2 2 1 4 3 5-2 1-1 3-3 4 4 2 9 1 12-3z'/%3E%3Cpath fill='%23176330' d='M15 12c3-6 8-7 12-6-2 2-1 4-3 5 2 1 1 3 3 4-4 2-9 1-12-3z'/%3E%3Ccircle cx='11' cy='15' r='3' fill='%23c8102e'/%3E%3Ccircle cx='17' cy='15' r='3' fill='%23c8102e'/%3E%3Ccircle cx='14' cy='11' r='3' fill='%23a4161a'/%3E%3C/svg%3E");
+}
+
+[data-season='new-year'] .section-head h2::before {
+  width: 22px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e0a100' d='M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z'/%3E%3C/svg%3E");
+}
+
+[data-season='christmas'] .cover-title {
+  color: var(--festive-red);
+}
+
+[data-season] .card:hover,
+[data-season] .card:focus-within {
+  border-color: var(--festive-red);
 }
 
 .card-badge {
@@ -2418,54 +2613,12 @@ a.tile-name:hover,
   color: var(--navy);
 }
 
-/* Price strip and prices per size (update 03, part 3) ------------------------------- */
-
-.price-strip table {
-  border-collapse: collapse;
-  width: 100%;
-  max-width: 560px;
-  font-variant-numeric: tabular-nums;
-}
-
-.price-strip caption {
-  text-align: left;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 1.375rem;
-  color: var(--navy);
-  margin-bottom: 8px;
-}
-
-.price-strip th,
-.price-strip td {
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  text-align: center;
-}
-
-.price-strip thead th {
-  background: var(--navy-tint);
-  color: var(--navy-deep);
-}
-
-.price-strip tbody th {
-  text-align: left;
-  font-weight: 400;
-}
-
-.price-strip td {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 1.25rem;
-}
-
-.price-strip p {
-  margin: 8px 0 0;
-}
+/* Prices per size on product cards (update 03, part 3) ----------------------------- */
 
 .size-prices {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, max-content));
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
   gap: 0 14px;
   margin: 8px 0 2px;
   font-variant-numeric: tabular-nums;
@@ -2490,17 +2643,17 @@ a.tile-name:hover,
   line-height: 1.2;
 }
 
-.price-strip tbody th {
-  white-space: nowrap;
-}
-
-@media (max-width: 479px) {
-  .price-strip th,
-  .price-strip td {
-    padding: 6px;
+/* Narrow phones: two cards a row leave little room for three sizes. */
+@media (max-width: 399px) {
+  .size-prices {
+    gap: 0 8px;
   }
 
-  .price-strip td {
-    font-size: 1.0625rem;
+  .size-prices dt {
+    font-size: 0.75rem;
+  }
+
+  .size-prices dd {
+    font-size: 1rem;
   }
 }

@@ -1,4 +1,4 @@
-import { formatPrice, toCents, type Banner } from '@od/shared';
+import type { Banner } from '@od/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AutoplayVideo } from '../components/AutoplayVideo';
@@ -127,33 +127,6 @@ export default async function HomePage() {
       )}
 
       <div className="wrap">
-        {home.sizePrices.length > 0 ? (
-          <section className="section price-strip" aria-labelledby="prices-title">
-            <table>
-              <caption id="prices-title">Bedsheet set prices</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Size</th>
-                  {home.sizePrices.map(({ size }) => (
-                    <th key={size} scope="col">
-                      {size}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Price per set</th>
-                  {home.sizePrices.map(({ size, price }) => (
-                    <td key={size}>{formatPrice(toCents(price))}</td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-            <p className="muted">All prices per set, in Fiji dollars, VAT inclusive.</p>
-          </section>
-        ) : null}
-
         {inStockFirst ? (
           <section className="section" aria-labelledby="in-stock-title">
             <div className="section-head">

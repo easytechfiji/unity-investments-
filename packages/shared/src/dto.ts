@@ -170,8 +170,6 @@ export interface HomeData {
   spotlight: SpotlightProduct[];
   /** "In stock now": products in the new-arrivals subcategory that are in stock. */
   inStock: ProductCard[];
-  /** The price strip: the lowest price of each size across the in stock products, cheapest first. */
-  sizePrices: SizePrice[];
 }
 
 export interface ShippingRegion {

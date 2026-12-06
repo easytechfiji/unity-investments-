@@ -543,17 +543,6 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
          order by ${SORTS.recommended} limit 24`,
         [IN_STOCK_SUBCATEGORY],
       );
-      const sizePrices = await rows<SizePrice & Record<string, unknown>>(
-        client,
-        `select v.size_name as size, min(v.price)::text as price
-         from public.public_product_variants v
-         join public.public_products p on p.id = v.product_id
-         where p.subcategory_slug = $1 and p.availability = 'in_stock'
-           and v.size_name is not null and v.price > 0
-         group by v.size_name
-         order by min(v.price), v.size_name`,
-        [IN_STOCK_SUBCATEGORY],
-      );
       return {
         banners: banners
           .map((banner): Banner | null => {
@@ -573,7 +562,6 @@ export function createCatalogue(db: Db, media: MediaStore, video: VideoStore) {
         categories: categories.map((row) => toCategory(row, media)),
         spotlight: await getSpotlight(),
         inStock: await toCards(client, inStock),
-        sizePrices: sizePrices.map(({ size, price }) => ({ size, price })),
       };
     });
   }

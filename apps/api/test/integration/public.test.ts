@@ -189,11 +189,6 @@ describe('catalogue', () => {
     expect(home.inStock.map((product: { slug: string }) => product.slug)).toEqual([
       'magnetic-whiteboard-aluminium-frame',
     ]);
-    expect(home.sizePrices.map((size: { price: string }) => size.price)).toEqual([
-      '129.00',
-      '189.00',
-      '299.00',
-    ]);
     expect(home.banners[0]).toMatchObject({ hasText: true, description: 'Heading' });
   });
 

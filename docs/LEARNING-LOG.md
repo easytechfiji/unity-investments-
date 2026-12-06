@@ -552,15 +552,15 @@ returning next_number - 1` runs inside the transaction that saves the document. 
   Untick it, or turn the banner off, and the normal photo hero comes back. No code change needed.
 - **Prices by size.** Every product card from the API now has `sizePrices`: the lowest price of
   each size, cheapest first (Single, Double, King). Cards show "Single $40, Double $50, King $60"
-  instead of "From FJ$40.00". The home page has a "Bedsheet set prices" table, a real `<table>`
-  with a caption and header cells, built from the in stock new arrivals.
-- **Home page order.** Banner and heading, price table, In stock now (the new-arrivals
+  instead of "From FJ$40.00". (A separate "Bedsheet set prices" table under the banner was built,
+  then removed at the owner's request: the banner and the cards already show the prices.)
+- **Home page order.** Banner and heading, In stock now (the new-arrivals
   subcategory, in stock only), featured products, Shop by category, About. The two sections that
   showed the same products twice ("All products", "New products") are gone.
 - **No Upcoming section.** The brief asked for one with placeholders. It was built, then removed
   at the owner's request: there are no batch details yet.
-- Tests: size prices on cards, and the in stock section, price table and banner on the home
-  page (integration).
+- Tests: size prices on cards, and the in stock section and banner on the home page
+  (integration).
 
 ### Key ideas
 
@@ -570,8 +570,7 @@ returning next_number - 1` runs inside the transaction that saves the document. 
 - **Display is not pricing.** The card only shows numbers. The cart and checkout still price
   every line again from the database (CLAUDE.md rule 1).
 - **Prices in a picture are invisible to some people.** Screen readers and Google cannot read
-  the banner, so the alt text repeats the prices and the same prices appear as real text in
-  the table right under it.
+  the banner, so the alt text repeats the prices, and every card shows them as real text.
 - **Main image first.** The banner has `fetchPriority="high"`, a width and height (so the page
   does not jump while it loads) and no lazy loading. The largest size is about 214 KB as WebP.
 
@@ -594,3 +593,35 @@ returning next_number - 1` runs inside the transaction that saves the document. 
 - Sultan checked the banner: each design matches the real sheet.
 - An Upcoming section can be added later, once there are details of the next batches.
 - No struck-through prices for sizes: variants have no sale price (owner's choice, part 1).
+
+## Update 03: a more festive theme, checked at every width (6 December 2026)
+
+### What was built
+
+- The string lights twinkle (each bulb is its own SVG shape, every fourth one dims together),
+  and a second string runs along the top of the footer.
+- The greeting strip has a gold star each side and a little falling snow (14 dots, each with
+  its own place, speed and start time set by CSS custom properties).
+- Section headings get a holly sprig (a gold star for New Year), drawn as a small SVG in the
+  CSS. The heading under the banner and the card hover border turn festive red.
+- The page background: a warm cream (#fbf4e6) with faint snowflakes for Christmas, a pale blue
+  with faint gold stars for New Year. One small SVG tile, repeated. Cards and the header stay
+  white. Grey text on the cream is 6.9:1, links 5.8:1, so contrast still passes.
+- On phones under 400 px the three size prices on a card are packed tighter.
+- Checked at 320, 360, 768, 1024 and 1440 px on the home, listing, product and contact pages:
+  nothing is wider than the screen. axe finds no WCAG 2.2 AA problems with the theme on.
+
+### Key ideas
+
+- **Reduced motion.** `@media (prefers-reduced-motion: reduce)` hides the snow and stops the
+  twinkling. Some people get dizzy or sick from movement they did not ask for.
+- **Content Security Policy.** Production blocks inline `style` attributes, so the snow
+  positions live in the stylesheet (`nth-child` rules), not in the HTML. Small pictures in CSS
+  use `data:` URLs, which the policy allows for images.
+
+### Questions a tutor might ask
+
+1. **Why not use a snow or lights library?** It would be more code to download for a decoration
+   that a few lines of CSS and SVG can draw, and CLAUDE.md rules out icon libraries.
+2. **How do you know nothing overflows on a phone?** A script opens each page at each width and
+   compares the page's scroll width with the screen width, then lists any element that sticks out.
